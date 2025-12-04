@@ -1,0 +1,14 @@
+{
+    "scriptFile": "main.py",
+    "bindings": [
+        {
+            "name": "events",
+            "type": "eventHubTrigger",
+            "direction": "in",
+            "eventHubName": "%EventHubName%",
+            "connection": "EventHubConnectionString",
+            "cardinality": "many",
+            "consumerGroup": "%EventHubConsumerGroup%"
+        }
+    ]
+}

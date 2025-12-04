@@ -1,0 +1,245 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "FunctionName": {
+            "defaultValue": "AzureToOCI",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 11,
+            "metadata": {
+                "description": "Name of the Azure Function"
+            }
+        },
+        "user": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Value of 'user' field in API Key Configuration File"
+            }
+        },
+        "key_content": {
+            "type": "securestring",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Content of Private Key File"
+            }
+        },
+        "pass_phrase": {
+            "type": "securestring",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Optional. Required if Private Key is encrypted."
+            }
+        },
+        "fingerprint": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Value of 'fingerprint' field in API Key Configuration File"
+            }
+        },
+        "tenancy": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Value of 'tenancy' field in API Key Configuration File"
+            }
+        },
+        "region": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Value of 'region' field in API Key Configuration File"
+            }
+        },
+        "MessageEndpoint": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Messages Endpoint of the OCI stream"
+            }
+        },
+        "StreamOcid": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "OCID of the OCI stream"
+            }
+        },
+        "MaxBatchSize": {
+            "type": "int",
+            "defaultValue": 100,
+            "metadata": {
+                "description": "Maximum number of messages per batch (1-1000)"
+            }
+        },
+        "MaxBatchBytes": {
+            "type": "int",
+            "defaultValue": 1048576,
+            "metadata": {
+                "description": "Maximum batch size in bytes (default 1MB)"
+            }
+        },
+        "AppInsightsWorkspaceResourceID": {
+            "type": "string",
+            "metadata": {
+                "description": "Migrate Classic Application Insights to Log Analytic Workspace which is retiring by 29 February 2024. Use 'Log Analytic Workspace-->Properties' blade having 'Resource ID' property value. This is a fully qualified resourceId which is in format '/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.OperationalInsights/workspaces/{workspaceName}'"
+            }
+        }
+    },
+    "variables": {
+        "FunctionName": "[concat(toLower(parameters('FunctionName')), uniqueString(resourceGroup().id))]",
+        "StorageAccountName": "[concat(toLower(parameters('FunctionName')), 'storage', uniqueString(resourceGroup().id))]",
+        "AppInsightsName": "[concat(toLower(parameters('FunctionName')), 'insights', uniqueString(resourceGroup().id))]",
+        "FunctionPlanName": "[concat(toLower(parameters('FunctionName')), 'plan', uniqueString(resourceGroup().id))]"
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2021-06-01",
+            "name": "[variables('StorageAccountName')]",
+            "location": "[resourceGroup().location]",
+            "sku": {
+                "name": "Standard_LRS"
+            },
+            "kind": "StorageV2",
+            "properties": {
+                "allowBlobPublicAccess": false,
+                "minimumTlsVersion": "TLS1_2",
+                "supportsHttpsTrafficOnly": true
+            }
+        },
+        {
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[variables('AppInsightsName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "web",
+            "properties": {
+                "Application_Type": "web",
+                "WorkspaceResourceId": "[parameters('AppInsightsWorkspaceResourceID')]"
+            },
+            "dependsOn": []
+        },
+        {
+            "type": "Microsoft.Web/serverfarms",
+            "apiVersion": "2021-02-01",
+            "name": "[variables('FunctionPlanName')]",
+            "location": "[resourceGroup().location]",
+            "sku": {
+                "name": "Y1",
+                "tier": "Dynamic"
+            },
+            "properties": {
+                "name": "[variables('FunctionPlanName')]",
+                "computeMode": "Dynamic"
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites",
+            "apiVersion": "2021-02-01",
+            "name": "[variables('FunctionName')]",
+            "location": "[resourceGroup().location]",
+            "kind": "functionapp",
+            "properties": {
+                "name": "[variables('FunctionName')]",
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', variables('FunctionPlanName'))]",
+                "clientAffinityEnabled": false,
+                "httpsOnly": true,
+                "siteConfig": {
+                    "appSettings": [
+                        {
+                            "name": "FUNCTIONS_EXTENSION_VERSION",
+                            "value": "~4"
+                        },
+                        {
+                            "name": "FUNCTIONS_WORKER_RUNTIME",
+                            "value": "python"
+                        },
+                        {
+                            "name": "APPINSIGHTS_INSTRUMENTATIONKEY",
+                            "value": "[reference(resourceId('Microsoft.Insights/components', variables('AppInsightsName')), '2020-02-02').InstrumentationKey]"
+                        },
+                        {
+                            "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+                            "value": "[reference(resourceId('Microsoft.Insights/components', variables('AppInsightsName')), '2020-02-02').ConnectionString]"
+                        },
+                        {
+                            "name": "AzureWebJobsStorage",
+                            "value": "[concat('DefaultEndpointsProtocol=https;AccountName=', variables('StorageAccountName'), ';AccountKey=', listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('StorageAccountName')), '2021-06-01').keys[0].value, ';EndpointSuffix=core.windows.net')]"
+                        },
+                        {
+                            "name": "WEBSITE_CONTENTAZUREFILECONNECTIONSTRING",
+                            "value": "[concat('DefaultEndpointsProtocol=https;AccountName=', variables('StorageAccountName'), ';AccountKey=', listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('StorageAccountName')), '2021-06-01').keys[0].value, ';EndpointSuffix=core.windows.net')]"
+                        },
+                        {
+                            "name": "WEBSITE_CONTENTSHARE",
+                            "value": "[toLower(variables('FunctionName'))]"
+                        },
+                        {
+                            "name": "user",
+                            "value": "[parameters('user')]"
+                        },
+                        {
+                            "name": "key_content",
+                            "value": "[parameters('key_content')]"
+                        },
+                        {
+                            "name": "pass_phrase",
+                            "value": "[parameters('pass_phrase')]"
+                        },
+                        {
+                            "name": "fingerprint",
+                            "value": "[parameters('fingerprint')]"
+                        },
+                        {
+                            "name": "tenancy",
+                            "value": "[parameters('tenancy')]"
+                        },
+                        {
+                            "name": "region",
+                            "value": "[parameters('region')]"
+                        },
+                        {
+                            "name": "MessageEndpoint",
+                            "value": "[parameters('MessageEndpoint')]"
+                        },
+                        {
+                            "name": "StreamOcid",
+                            "value": "[parameters('StreamOcid')]"
+                        },
+                        {
+                            "name": "MaxBatchSize",
+                            "value": "[string(parameters('MaxBatchSize'))]"
+                        },
+                        {
+                            "name": "MaxBatchBytes",
+                            "value": "[string(parameters('MaxBatchBytes'))]"
+                        }
+                    ],
+                    "cors": {
+                        "allowedOrigins": [
+                            "https://portal.azure.com"
+                        ]
+                    }
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/serverfarms', variables('FunctionPlanName'))]",
+                "[resourceId('Microsoft.Storage/storageAccounts', variables('StorageAccountName'))]",
+                "[resourceId('Microsoft.Insights/components', variables('AppInsightsName'))]"
+            ]
+        }
+    ],
+    "outputs": {
+        "FunctionName": {
+            "type": "string",
+            "value": "[variables('FunctionName')]"
+        },
+        "FunctionAppURL": {
+            "type": "string",
+            "value": "[concat('https://', variables('FunctionName'), '.azurewebsites.net')]"
+        }
+    }
+}

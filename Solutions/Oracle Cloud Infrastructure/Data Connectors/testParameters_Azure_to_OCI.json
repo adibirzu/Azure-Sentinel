@@ -1,0 +1,42 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "FunctionName": {
+            "value": "AzureToOCI"
+        },
+        "user": {
+            "value": "ocid1.user.oc1..example"
+        },
+        "key_content": {
+            "value": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC...\n-----END PRIVATE KEY-----"
+        },
+        "pass_phrase": {
+            "value": ""
+        },
+        "fingerprint": {
+            "value": "12:34:56:78:90:ab:cd:ef:12:34:56:78:90:ab:cd:ef"
+        },
+        "tenancy": {
+            "value": "ocid1.tenancy.oc1..example"
+        },
+        "region": {
+            "value": "us-ashburn-1"
+        },
+        "MessageEndpoint": {
+            "value": "https://cell-1.streaming.us-ashburn-1.oci.oraclecloud.com"
+        },
+        "StreamOcid": {
+            "value": "ocid1.stream.oc1.iad.example"
+        },
+        "MaxBatchSize": {
+            "value": 100
+        },
+        "MaxBatchBytes": {
+            "value": 1048576
+        },
+        "AppInsightsWorkspaceResourceID": {
+            "value": "/subscriptions/12345678-1234-1234-1234-123456789012/resourceGroups/myResourceGroup/providers/Microsoft.OperationalInsights/workspaces/myWorkspace"
+        }
+    }
+}
