@@ -1,0 +1,30 @@
+#!/bin/bash
+# Script to get OCI Kafka endpoint information
+# This helps you find the bootstrap servers for OCI Streaming
+
+echo "OCI Kafka Endpoint Information"
+echo "=============================="
+echo ""
+echo "To find your OCI Kafka bootstrap servers:"
+echo ""
+echo "1. Log in to OCI Console"
+echo "2. Navigate to: Analytics & AI > Messaging > Streaming"
+echo "3. Select your Stream Pool"
+echo "4. Go to the 'Kafka Connection Settings' tab"
+echo "5. Copy the 'Bootstrap Servers' value"
+echo ""
+echo "The bootstrap servers will look like:"
+echo "  <stream-pool-name>.streaming.<region>.oci.oraclecloud.com:9092"
+echo ""
+echo "Example:"
+echo "  my-stream-pool.streaming.eu-frankfurt-1.oci.oraclecloud.com:9092"
+echo ""
+echo "Your OCI Configuration:"
+echo "  Username format: oci4cca/<user-email>/<stream-pool-ocid>"
+echo "  Password: Your OCI authentication token"
+echo "  Topic: Your stream name"
+echo ""
+echo "To get your authentication token:"
+echo "  oci iam auth-token create --user-id <user-ocid> --description 'Azure Function Token'"
+echo ""
+
